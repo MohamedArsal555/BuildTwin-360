@@ -1,0 +1,322 @@
+{
+  "info": {
+    "name": "BuildTwin 360 - Epic 8: Backend Integration, Cloud Storage & Testing",
+    "description": "Postman Test Suite for Epic 8: Multi-provider Object Storage (S3/MinIO/Local), Presigned URLs, Defect Proofs, GRN Evidence, Autonomous Cross-Module Workflows (Supply Chain to Finance & Site Obstacles), and Health Diagnostics.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "admin_token", "value": "", "type": "string" },
+    { "key": "pm_token", "value": "", "type": "string" },
+    { "key": "se_token", "value": "", "type": "string" },
+    { "key": "proc_token", "value": "", "type": "string" },
+    { "key": "last_file_key", "value": "", "type": "string" },
+    { "key": "last_presigned_download_url", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "1.1 Login as Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.token) { pm.collectionVariables.set('admin_token', jsonData.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"Admin@123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "login"] }
+          }
+        },
+        {
+          "name": "1.2 Login as Project Manager (pm_karthik)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.token) { pm.collectionVariables.set('pm_token', jsonData.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"pm_karthik\",\n  \"password\": \"Password@123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "login"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Cloud Storage & Presigned URLs (Deliverable 8.1 - 8.7)",
+      "item": [
+        {
+          "name": "8.1 Multipart File Upload",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 Created', function () { pm.response.to.have.status(201); });",
+                  "var res = pm.response.json();",
+                  "pm.test('File key generated', function () { pm.expect(res.data.fileKey).to.be.a('string'); });",
+                  "pm.collectionVariables.set('last_file_key', res.data.fileKey);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "" },
+                { "key": "category", "value": "DEFECTS", "type": "text" },
+                { "key": "projectId", "value": "1", "type": "text" }
+              ]
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/storage/upload", "host": ["{{baseUrl}}"], "path": ["api", "v1", "storage", "upload"] }
+          }
+        },
+        {
+          "name": "8.2 Generate Presigned Upload URL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var res = pm.response.json();",
+                  "pm.test('Presigned URL generated', function () { pm.expect(res.data.presignedUrl).to.include('signature'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fileName\": \"challan_991.pdf\",\n  \"contentType\": \"application/pdf\",\n  \"category\": \"GRN_PROOF\",\n  \"projectId\": 1,\n  \"expirationMinutes\": 15\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/storage/presigned-upload", "host": ["{{baseUrl}}"], "path": ["api", "v1", "storage", "presigned-upload"] }
+          }
+        },
+        {
+          "name": "8.3 Generate Presigned Download URL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var res = pm.response.json();",
+                  "pm.test('Presigned GET URL created', function () { pm.expect(res.data.httpMethod).to.eql('GET'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/storage/presigned-download?key=DEFECTS/1/crack.jpg&expirationMinutes=30",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "storage", "presigned-download"],
+              "query": [
+                { "key": "key", "value": "DEFECTS/1/crack.jpg" },
+                { "key": "expirationMinutes", "value": "30" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "8.4 Stream Download File by Key",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/v1/storage/download/DEFECTS/1/crack.jpg", "host": ["{{baseUrl}}"], "path": ["api", "v1", "storage", "download", "DEFECTS", "1", "crack.jpg"] }
+          }
+        },
+        {
+          "name": "8.5 Attach Defect Proof Photo to Issue",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "" },
+                { "key": "photoType", "value": "RESOLUTION", "type": "text" }
+              ]
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/storage/issues/1/photo", "host": ["{{baseUrl}}"], "path": ["api", "v1", "storage", "issues", "1", "photo"] }
+          }
+        },
+        {
+          "name": "8.6 Attach Gate Proof / DC Slip to GRN",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "" }
+              ]
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/storage/grn/1/proof", "host": ["{{baseUrl}}"], "path": ["api", "v1", "storage", "grn", "1", "proof"] }
+          }
+        },
+        {
+          "name": "8.7 Direct Document Binary File Upload",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "" },
+                { "key": "projectId", "value": "1", "type": "text" },
+                { "key": "category", "value": "DRAWING", "type": "text" },
+                { "key": "title", "value": "G+18 Structural Blueprint v2", "type": "text" }
+              ]
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/documents/upload-file", "host": ["{{baseUrl}}"], "path": ["api", "v1", "documents", "upload-file"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Cross-Module Deep Workflows (Deliverable 8.8 - 8.11)",
+      "item": [
+        {
+          "name": "8.8 Supply Chain to Finance Pipeline",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 Created', function () { pm.response.to.have.status(201); });",
+                  "var res = pm.response.json();",
+                  "pm.test('EVM Recalculated', function () { pm.expect(res.data.evmRecalculated).to.eql(true); });",
+                  "pm.test('Dispatched alerts present', function () { pm.expect(res.data.dispatchedAlerts.length).to.be.above(0); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"poId\": 1,\n  \"dcNumber\": \"DC-TATA-991\",\n  \"vehicleNumber\": \"TN-11-AK-4455\",\n  \"gateEntryNumber\": \"GATE-0814\",\n  \"receivedQty\": 10.00,\n  \"acceptedQty\": 10.00,\n  \"rejectedQty\": 0.00,\n  \"rejectionReason\": \"None\",\n  \"receivedBy\": \"StoreKeeper_Ramesh\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/integration/workflows/supply-chain-finance", "host": ["{{baseUrl}}"], "path": ["api", "v1", "integration", "workflows", "supply-chain-finance"] }
+          }
+        },
+        {
+          "name": "8.9 Site Obstacle to Alerts Escalation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 Created', function () { pm.response.to.have.status(201); });",
+                  "var res = pm.response.json();",
+                  "pm.test('Ticket number generated', function () { pm.expect(res.data.ticketNumber).to.include('BLK'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectId\": 1,\n  \"title\": \"Tower Crane winch stall\",\n  \"issueType\": \"BLOCKER\",\n  \"severity\": \"CRITICAL\",\n  \"description\": \"Tower Crane #2 winch motor failure halting slab casting.\",\n  \"targetResolutionDate\": \"2026-11-04\",\n  \"forceDispatch\": true\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/integration/workflows/site-obstacle-alerts", "host": ["{{baseUrl}}"], "path": ["api", "v1", "integration", "workflows", "site-obstacle-alerts"] }
+          }
+        },
+        {
+          "name": "8.10 Scan and Escalate Overdue SLA Tickets",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/integration/workflows/scan-overdue-sla/1", "host": ["{{baseUrl}}"], "path": ["api", "v1", "integration", "workflows", "scan-overdue-sla", "1"] }
+          }
+        },
+        {
+          "name": "8.11 System Integration Health Diagnostics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var res = pm.response.json();",
+                  "pm.test('Health score >= 90', function () { pm.expect(res.data.overallHealthScore).to.be.at.least(90); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/integration/workflows/health/1", "host": ["{{baseUrl}}"], "path": ["api", "v1", "integration", "workflows", "health", "1"] }
+          }
+        }
+      ]
+    }
+  ]
+}
+

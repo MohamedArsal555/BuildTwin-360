@@ -1,0 +1,32 @@
+{
+  "name": "buildtwin-360-frontend-workspace",
+  "private": true,
+  "workspaces": [
+    "buildtwin360-frontend"
+  ],
+  "scripts": {
+    "dev": "npm --workspace buildtwin360-frontend run dev --",
+    "build": "npm --workspace buildtwin360-frontend run build",
+    "preview": "npm --workspace buildtwin360-frontend run preview",
+    "lint": "npm --workspace buildtwin360-frontend run lint",
+    "test": "npm --workspace buildtwin360-frontend run test",
+    "clean:ci": "powershell -Command \"Get-NetTCPConnection -LocalPort 5173,5174 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }; Stop-Process -Name esbuild -Force -ErrorAction SilentlyContinue; if (Test-Path 'node_modules') { cmd /c 'rmdir /s /q node_modules' }; npm install\""
+  },
+  "overrides": {
+    "zod": "^4.6.7",
+    "tinypool": "^2.2.0",
+    "@vitest/mocker": "^4.1.12",
+    "eslint": {
+      "minimatch": "^11.0.4"
+    },
+    "@eslint/config-array": {
+      "minimatch": "^11.0.4"
+    },
+    "minimatch": "^11.0.4"
+  },
+  "devDependencies": {
+    "@isaacs/nonrecursive-glob-match": "^1.0.3",
+    "@vitest/coverage-v8": "^4.1.12",
+    "vitest": "^4.1.12"
+  }
+}
